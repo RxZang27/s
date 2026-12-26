@@ -1,0 +1,63 @@
+<!doctype html><html lang="th"><head><title>หลังบ้าน ตักไข่</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css"><link href="https://fonts.googleapis.com/css2?family=Mali:wght@500;700&display=swap" rel="stylesheet"><script src="config.js"></script><script src="core.js"></script></head><body><div class="wrap">
+<h1>🛠️ หลังบ้าน · ตักไข่ ถุงเงินเภสัช</h1>
+<div class="panel" id="gate"><b>รหัสเข้าหลังบ้าน</b> <input id="pin" type="password" style="padding:8px"> <button class="btn" onclick="login()">เข้าสู่ระบบ</button></div>
+<div id="app" class="hide">
+<div id="err" class="lockbar hide"></div>
+<div class="tabs"><button id="t1" class="on" onclick="tab(1)">🎁 ของรางวัล</button><button id="t2" onclick="tab(2)">📊 Dashboard</button><button id="t3" onclick="tab(3)">☁️ ข้อมูล/Backup</button></div>
+<div id="p1"><div class="panel"><div id="sum"></div><div id="rows"></div>
+<div class="add"><input id="nn" placeholder="ชื่อของรางวัล"><input id="nq" type="number" min="0" value="1"><button class="btn" onclick="add()">+ เพิ่ม</button></div>
+<small>☑ = นำไปจับ · 📷 = อัปโหลดรูป (โชว์ตอนผู้เล่นได้รางวัล) · 🔢 = ช่วงหมายเลขของชิ้นนั้น (ระบบสุ่มเลขไม่ซ้ำ และตั้งจำนวนคงเหลือให้อัตโนมัติ) · 🔒 = ล็อกรางวัลนี้ (ไข่ทุกใบจะได้ชิ้นนี้ ส่วนชิ้นอื่นถือว่าหมด)</small></div>
+</div>
+<div id="p2" class="hide"><div class="panel"><div class="stats" id="st"></div></div><div class="panel"><b>ของที่ออกไปแล้ว</b><div id="bars"></div></div>
+<div class="panel"><b>ล่าสุด</b><div id="recent"></div></div>
+<button class="btn" onclick="if(confirm('ล้างประวัติการจับ?'))API.act('clear')">ล้างประวัติ</button></div>
+<div id="p3" class="hide"><div class="panel"><b>☁️ ข้อมูลเรียลไทม์ผ่าน Google Apps Script</b><p id="bst"></p>
+<button class="btn" onclick="undo()">↩️ ย้อนการเปลี่ยนแปลงล่าสุด</button> <button class="btn" onclick="dl()">⬇️ ดาวน์โหลดไฟล์ JSON</button>
+<p><small>ทุกการเปลี่ยนแปลงถูกบันทึกลง Google Sheet ทันที (แท็บ State, Prizes, Draws, Backups เก็บย้อนหลัง 60 ครั้ง) และทุกเครื่องอัปเดตอัตโนมัติทุก ~1.5 วินาที</small></p></div></div>
+</div></div>
+<script>
+addEventListener('unhandledrejection',e=>e.preventDefault());
+addEventListener('load',()=>{
+let S={prizes:{},opened:{},draws:{}},key='';const rowsEl=$('rows');
+API.status=(ok,m)=>{err.classList.toggle('hide',ok);err.textContent='🔴 เชื่อมต่อ Google Script ไม่ได้: '+(m||'')};
+window.login=()=>{if(pin.value===CFG.ADMIN_PIN){sessionStorage.ok=1;start()}else alert('รหัสไม่ถูกต้อง')};
+window.tab=n=>[1,2,3].forEach(i=>{$('p'+i).classList.toggle('hide',n!=i);$('t'+i).className=n==i?'on':''});
+window.add=()=>{const name=nn.value.trim();if(!name)return;API.act('add',{id:'p'+Date.now().toString(36),name,qty:+nq.value||0}).catch(()=>{});nn.value='';nq.value=1};
+window.undo=async()=>{if(API.mode!='gas')return alert('ใช้ได้เฉพาะเมื่อเชื่อมต่อ Google Script');if(!confirm('ย้อนการเปลี่ยนแปลงล่าสุด 1 ครั้ง?'))return;const r=await API.act('undo');bst.textContent=r.err?'❌ ไม่มีข้อมูลให้ย้อน':'✅ ย้อนแล้ว'};
+window.dl=()=>{const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:'application/json'}));l.download='egg-backup-'+Date.now()+'.json';l.click()};
+const edit=(id,f)=>API.act('edit',{id,f});
+function shrink(f){return new Promise(res=>{const im=new Image();im.onload=()=>{let w=260,q=.8,d;do{const c=document.createElement('canvas'),k=Math.min(1,w/Math.max(im.width,im.height));c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);d=c.toDataURL('image/webp',q);if(d.indexOf('data:image/webp')!=0)d=c.toDataURL('image/jpeg',q);w-=30;q-=.08}while(d.length>42000&&w>60);res(d)};im.src=URL.createObjectURL(f)})}
+function rows(){const ids=Object.keys(S.prizes);
+ if(ids.join()!==key){key=ids.join();rowsEl.innerHTML='';ids.forEach(i=>{const r=document.createElement('div');r.className='row';r.id='r'+i;
+  r.innerHTML='<input type="checkbox" class="on" title="นำไปจับ"><label class="th" title="อัปโหลดรูป">📷<input type="file" accept="image/*" hidden></label><input type="text" class="n"><div class="qty"><button>−</button><input type="number" min="0" class="q"><button>+</button></div><button class="btn lk" title="ล็อกรางวัลนี้">🔒</button><button class="btn rm">🗑</button><div class="rng">🔢 หมายเลข <input type="number" class="f" placeholder="เริ่ม"> ถึง <input type="number" class="t" placeholder="สิ้นสุด"> <small class="rs"></small></div>';
+  const q=r.querySelector('.q'),bs=r.querySelectorAll('.qty button');
+  r.querySelector('.on').onchange=e=>edit(i,{on:e.target.checked});
+  r.querySelector('.n').onchange=e=>edit(i,{name:e.target.value});
+  q.onchange=()=>edit(i,{qty:Math.max(0,+q.value||0)});
+  bs[0].onclick=()=>API.act('delta',{id:i,d:-1});bs[1].onclick=()=>API.act('delta',{id:i,d:1});
+  r.querySelector('.th input').onchange=async e=>{const f=e.target.files[0];if(f)API.act('img_set',{id:i,data:await shrink(f)})};
+  r.querySelector('.lk').onclick=()=>API.act('lock',{id:i});
+  r.querySelector('.rm').onclick=()=>confirm('ลบรายการนี้?')&&API.act('del',{id:i});
+  const fi=r.querySelector('.f'),ti=r.querySelector('.t');fi.onchange=ti.onchange=()=>{if((fi.value==='')===(ti.value===''))edit(i,{from:fi.value,to:ti.value});};
+  rowsEl.append(r);});}
+ ids.forEach(i=>{const r=$('r'+i);if(!r)return;const p=S.prizes[i],n=r.querySelector('.n'),q=r.querySelector('.q'),th=r.querySelector('.th');
+  r.querySelector('.on').checked=!!p.on;if(document.activeElement!==n)n.value=p.name;if(document.activeElement!==q)q.value=p.qty;
+  r.querySelector('.lk').classList.toggle('on',S.lock==i);
+  const fi=r.querySelector('.f'),ti=r.querySelector('.t');if((fi.value==='')===(ti.value==='')&&document.activeElement!==fi&&document.activeElement!==ti){fi.value=p.from==null?'':p.from;ti.value=p.to==null?'':p.to;}
+  r.querySelector('.rs').textContent=p.from==null?'':'เหลือเลข '+(p.to-p.from+1-(p.used||[]).length)+' ตัว'+((p.used||[]).length?' · ออกแล้ว: '+p.used.slice().sort((x,y)=>x-y).join(', '):'');
+  if(String(p.img||'')!==(th.dataset.s||'')){th.dataset.s=String(p.img||'');if(p.img)API.img(i,p.img).then(d=>{if(d){th.style.backgroundImage='url('+d+')';th.classList.add('has')}});else{th.style.backgroundImage='';th.classList.remove('has')}}});
+ const pool=ids.filter(i=>S.prizes[i].on).reduce((a,i)=>a+(+S.prizes[i].qty||0),0),left=poolCount(S);
+ const lk=S.lock&&S.prizes[S.lock];
+ sum.innerHTML=(lk?'<div class="lockbar">🔒 ล็อกรางวัล: '+'<span id="lkn"></span> (เหลือ '+lk.qty+') — ไข่ทุกใบจะได้ชิ้นนี้ ชิ้นอื่นถือว่าหมด'+(lk.qty<1?' ⚠️ ชิ้นนี้หมดแล้ว ผู้เล่นจะไม่ได้รางวัล':'')+'</div>':'')+'ของรางวัลที่ติ๊กไว้รวม <b>'+pool+'</b> ชิ้น · ไข่ในอ่างตอนนี้ <b>'+left+'</b> ใบ (เท่าจำนวนของรางวัลที่จับได้จริง)';
+ if(lk)$('lkn').textContent=lk.name;}
+function dash(){const d=Object.values(S.draws||{}),cnt={},O=d.length;d.forEach(x=>cnt[x.prize]=(cnt[x.prize]||0)+1);
+ const mx=Math.max(1,...Object.values(cnt)),left=Object.values(S.prizes).filter(p=>p.on).reduce((a,p)=>a+(+p.qty||0),0);
+ st.innerHTML='<div class="stat"><b>'+d.length+'</b>ออกไปแล้ว</div><div class="stat"><b>'+O+'</b>ไข่ที่ตักแล้ว</div><div class="stat"><b>'+poolCount(S)+'</b>ไข่เหลือ</div><div class="stat"><b>'+left+'</b>ของคงเหลือ</div>';
+ bars.innerHTML='';Object.entries(cnt).sort((a,b)=>b[1]-a[1]).forEach(([k,v])=>{const e=document.createElement('div');e.className='bar';e.innerHTML='<span></span><div><i style="width:'+v/mx*100+'%"></i></div><b>'+v+'</b>';e.firstChild.textContent=k;bars.append(e);});
+ recent.innerHTML='';d.sort((a,b)=>b.t-a.t).slice(0,15).forEach(x=>{const e=document.createElement('div');e.textContent=new Date(x.t).toLocaleTimeString('th-TH')+'  —  '+x.prize+(x.num!=null?' #'+x.num:'');recent.append(e);});}
+function start(){gate.classList.add('hide');app.classList.remove('hide');
+ bst.textContent=API.mode=='gas'?'🟢 เชื่อมต่อ Google Sheet แล้ว':'⚠️ โหมดทดลอง (ยังไม่ได้ตั้ง BACKUP_URL) ข้อมูลอยู่ในเบราว์เซอร์เครื่องนี้เท่านั้น';
+ API.sub(s=>{S=s;rows();dash()});}
+if(sessionStorage.ok)start();
+});
+</script></body></html>

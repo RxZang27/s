@@ -1,0 +1,40 @@
+<!doctype html><html lang="th"><head><title>ตักไข่ ถุงเงินเภสัช</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css"><link href="https://fonts.googleapis.com/css2?family=Mali:wght@500;700&display=swap" rel="stylesheet"><script src="config.js"></script><script src="mascot.js"></script><script src="core.js"></script></head><body>
+<div class="bunting" id="bun"></div><div class="lights" id="lt"></div>
+<div class="sign"><h1>🥚 ตักไข่ ถุงเงินเภสัช 🥚</h1><p id="yr"></p></div><div class="awning"></div>
+<div class="stage">
+<div class="dancers"><span class="note">♪</span><span class="note">♫</span><span class="note">♪</span>
+<div class="d"><img class="mx" alt="ถุงเงินเภสัช"></div><div class="d m"><img class="mx" alt=""></div></div>
+<div class="lot" id="lot"><div class="stand"></div><div class="drum" id="drum"><div class="cage"><div class="eggs" id="eggs"></div><div class="arm"></div></div><div class="hub"></div><div class="glass"></div></div><div class="chute"></div><div class="tray"></div></div>
+<button class="btn big" id="rnd">🎲 กดสุ่มเลย!</button><div class="info" id="info"></div></div>
+<div class="modal" id="m"><div class="card"><div class="ny">สวัสดีปีใหม่ 2570</div><img id="fairimg" alt=""><h2>🎊 คุณได้รับ 🎊</h2><div class="prize" id="pz"></div><div class="num" id="pn" style="display:none"></div><img id="pzimg" alt="" style="display:none;width:150px;height:150px;object-fit:contain;border-radius:16px;background:#fff;margin:4px auto;animation:none"><div class="thx">ร้านยาถุงเงินขอขอบคุณที่มาอุดหนุน</div><div class="thx2">Thank you 💚</div><button class="btn" onclick="m.classList.remove('show')">ตักต่อเลย!</button></div></div>
+<button class="mbtn" id="mb" title="เปิด/ปิดเพลง">🔇</button><div class="toast" id="ts"></div>
+<script>
+addEventListener('load',()=>{
+document.querySelectorAll('.mx').forEach(i=>i.src=IMG.xmas);$('fairimg').src=IMG.fair;
+const C=['#e63946','#ffd34d','#2a9d8f','#ff6bb5','#4361ee','#fb8500'];
+bun.innerHTML=Array.from({length:30},(_,i)=>'<i style="background:'+C[i%6]+';animation-delay:'+(i%5)*.2+'s"></i>').join('');
+lt.innerHTML='<b></b>'.repeat(24);yr.textContent=CFG.TITLE_YEAR;
+const P=['#fff1b8','#ffd6e0','#d6f5e3','#ffe0b2','#e1d5ff'];
+let N=-1,busy=false,lastS=null;
+function build(n){const sh=Math.min(n,90),R=170,e=Math.max(22,Math.min(78,Math.sqrt(.55*Math.PI*R*R/Math.max(sh,1))));let o='';
+ for(let i=0;i<sh;i++){const r=R*Math.sqrt((i+.5)/sh),a=i*2.39996,x=r*Math.cos(a),y=r*Math.sin(a);
+  o+='<i class="leg" style="--e:'+e.toFixed(1)+';left:calc(50% + var(--u)*'+(x-e/2).toFixed(1)+');top:calc(50% + var(--u)*'+(y-e*.625).toFixed(1)+');--r:'+(Math.random()*60-30|0)+'deg;--r2:'+(Math.random()*60-30|0)+'deg;--dl:-'+(Math.random()*3).toFixed(2)+'s;background:'+P[i%5]+'"></i>';}
+ eggs.innerHTML=o;}
+const toast=t=>{ts.textContent=t;ts.style.display='block';setTimeout(()=>ts.style.display='none',2200)};
+const sleep=t=>new Promise(s=>setTimeout(s,t));
+function sync(){if(busy||!lastS)return;const n=poolCount(lastS);
+ info.textContent=n?'ไข่เหลือ '+n+' ใบ':'ไข่หมดแล้ว! แล้วพบกันใหม่ 🙏';if(n!==N){N=n;build(n);}}
+API.sub(S=>{lastS=S;sync();});
+function confetti(){for(let i=0;i<36;i++){const s=document.createElement('span');s.className='fall';s.textContent=['🎉','✨','🧧','💊','🎊','⭐'][i%6];s.style.left=Math.random()*100+'vw';s.style.animationDelay=Math.random()+'s';document.body.append(s);setTimeout(()=>s.remove(),4500);}}
+async function draw(){if(busy)return;if(!lastS||poolCount(lastS)<1)return toast('ไข่หมดแล้ว');
+ busy=true;rnd.disabled=true;lot.classList.add('spin');const t0=Date.now();
+ let r;try{r=await API.act('scoop',{});}catch(e){r={err:'net'};}
+ await sleep(Math.max(0,2300-(Date.now()-t0)));lot.classList.remove('spin');
+ if(r.err){toast({empty:'ขออภัย ของรางวัลหมดแล้ว'}[r.err]||'เชื่อมต่อไม่ได้ ลองใหม่อีกครั้ง');busy=false;rnd.disabled=false;sync();return;}
+ const o=document.createElement('div');o.className='out';o.style.background=P[Math.random()*5|0];lot.append(o);
+ await sleep(1250);o.classList.add('crack');await sleep(450);o.remove();
+ pz.textContent=r.prize;pn.style.display=r.num!=null?'inline-block':'none';pn.textContent='หมายเลข '+r.num;pzimg.style.display=r.img?'block':'none';if(r.img)pzimg.src=r.img;
+ m.classList.add('show');confetti();busy=false;rnd.disabled=false;sync();}
+rnd.onclick=draw;drum.onclick=draw;
+});
+</script><script src="music.js"></script></body></html>
